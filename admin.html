@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หน้าจัดการแบบสอบถาม</title>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+
+<script>
+/* ต้องตรงกับ Code.gs — รหัสผ่านไม่ได้อยู่ในไฟล์นี้ ผู้ใช้พิมพ์เองทุกครั้ง */
+const CONFIG = {
+  endpoint: "https://script.google.com/macros/s/AKfycbz7idbNdEwAnsuX8nN6kO19W3l15pkI1hFPPARd8JodjKg1RwEV5zz5wV8UEJBl0Vq6/exec",                    // ★ URL ของ Apps Script Web app (.../exec)
+  token:    "cafe-baa7a424ab10"
+};
+</script>
+
+<style>
+  :root{--ink:#08404F;--brand:#20B1D9;--jade:#0F7F9E;--cream:#EEE8DD;--paper:#F4F6F7;
+        --line:#D6DDDF;--muted:#5A737B;--danger:#B23A2E;--ok:#1E7A4C}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Sarabun",sans-serif;font-size:16px;line-height:1.6;
+       color:var(--ink);background:var(--paper)}
+  h1,h2,h3,button{font-family:"Bai Jamjuree","Sarabun",sans-serif}
+  header{background:var(--ink);color:#fff;padding:18px 20px;position:sticky;top:0;z-index:10;
+         display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:20px;flex:1}
+  .pill{font-size:13px;background:rgba(255,255,255,.15);padding:3px 10px;border-radius:20px}
+  main{max-width:900px;margin:0 auto;padding:22px 16px 120px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;
+        padding:18px;margin-bottom:16px}
+  .card h2{font-size:18px;margin-bottom:4px}
+  .card > p.hint{font-size:14px;color:var(--muted);margin-bottom:14px}
+  label.f{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px;font-weight:600}
+  input[type=text],textarea,input[type=password]{
+    width:100%;padding:10px 12px;font:inherit;color:var(--ink);
+    border:1.5px solid var(--line);border-radius:8px;background:#fff}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,textarea:focus{outline:none;border-color:var(--jade);
+        box-shadow:0 0 0 3px rgba(15,127,158,.14)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:620px){.two{grid-template-columns:1fr}}
+  button{font-size:16px;font-weight:600;border-radius:9px;cursor:pointer;padding:11px 18px;
+         border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.tiny{padding:5px 10px;font-size:14px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+
+  /* คำถาม */
+  .q{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;
+     background:#fff}
+  .q.off{background:#F7F8F8;opacity:.72}
+  .q-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .id{font-family:ui-monospace,monospace;font-size:13px;background:var(--cream);
+      padding:3px 8px;border-radius:6px}
+  .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);
+       padding:2px 8px;border-radius:20px}
+  .tag.lock{border-style:dashed}
+  .grow{flex:1}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;
+       color:var(--muted);font-weight:600}
+  .opt-row{display:grid;grid-template-columns:150px 1fr 1fr;gap:8px;margin-top:6px;align-items:center}
+  @media(max-width:620px){.opt-row{grid-template-columns:1fr}}
+  .val{font-family:ui-monospace,monospace;font-size:13px;color:var(--muted);
+       background:var(--paper);padding:8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis}
+  .foot{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);
+        border-top:1px solid var(--line);padding:14px 16px;z-index:20}
+  .foot-in{max-width:900px;margin:0 auto;display:flex;gap:12px;align-items:center}
+  #msg{flex:1;font-size:14px}
+  #msg.bad{color:var(--danger);font-weight:600}
+  #msg.good{color:var(--ok);font-weight:600}
+  #gate{max-width:420px;margin:70px auto;padding:0 16px}
+  .hidden{display:none !important}
+  .warn{background:#FFF6E5;border:1px solid #E8C97A;border-radius:8px;
+        padding:11px 13px;font-size:14px;margin-top:12px}
+</style>
+</head>
+<body>
+
+<!-- ประตูรหัสผ่าน -->
+<div id="gate">
+  <div class="card">
+    <h2>หน้าจัดการแบบสอบถาม</h2>
+    <p class="hint">ใส่รหัสผ่านผู้ดูแลเพื่อเข้าใช้งาน</p>
+    <input type="password" id="pass" placeholder="รหัสผ่าน" autocomplete="current-password">
+    <div style="margin-top:14px"><button class="primary" id="login">เข้าสู่ระบบ</button></div>
+    <div id="gate-msg" style="margin-top:10px;color:var(--danger);font-weight:600"></div>
+  </div>
+</div>
+
+<!-- ตัวจัดการ -->
+<div id="panel" class="hidden">
+  <header>
+    <h1>จัดการแบบสอบถาม</h1>
+    <span class="pill" id="ver"></span>
+    <span class="pill" id="rows"></span>
+  </header>
+  <main id="body"></main>
+  <div class="foot"><div class="foot-in">
+    <div id="msg"></div>
+    <button id="reload">โหลดใหม่</button>
+    <button class="primary" id="save">บันทึก</button>
+  </div></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  let S = null, pass = "";
+
+  const post = (payload) => fetch(CONFIG.endpoint, {
+    method:"POST",
+    headers:{ "Content-Type":"text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ token: CONFIG.token }, payload))
+  }).then(r => r.json());
+
+  /* ---- เข้าสู่ระบบ ---- */
+  $("login").onclick = load;
+  $("pass").onkeydown = e => { if (e.key === "Enter") load(); };
+
+  async function load(){
+    pass = $("pass").value;
+    $("gate-msg").textContent = "";
+    $("login").disabled = true;
+    try {
+      const d = await post({ action:"admin.get", pass: pass });
+      if (!d.ok) throw new Error(d.error || "เข้าสู่ระบบไม่สำเร็จ");
+      S = d.schema;
+      $("gate").classList.add("hidden");
+      $("panel").classList.remove("hidden");
+      $("ver").textContent  = "เวอร์ชัน " + S.version;
+      $("rows").textContent = "คำตอบ " + d.count + " รายการ";
+      draw();
+    } catch (err) {
+      $("gate-msg").textContent = String(err.message || err);
+    } finally {
+      $("login").disabled = false;
+    }
+  }
+
+  $("reload").onclick = () => location.reload();
+
+  /* ---- วาดตัวจัดการ ---- */
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  const bindText = (el, obj, key) => { el.oninput = () => { obj[key] = el.value; }; };
+
+  function field(labelTxt, obj, key, area){
+    const w = document.createElement("div");
+    const l = document.createElement("label");
+    l.className = "f"; l.textContent = labelTxt;
+    const i = document.createElement(area ? "textarea" : "input");
+    if (!area) i.type = "text";
+    i.value = obj[key] || "";
+    bindText(i, obj, key);
+    w.appendChild(l); w.appendChild(i);
+    return w;
+  }
+
+  function pair(labelTxt, obj, area){       // ช่องคู่ ไทย/อังกฤษ
+    const w = document.createElement("div");
+    const l = document.createElement("label");
+    l.className = "f"; l.textContent = labelTxt;
+    const g = document.createElement("div");
+    g.className = "two";
+    ["th","en"].forEach(k => {
+      const i = document.createElement(area ? "textarea" : "input");
+      if (!area) i.type = "text";
+      i.placeholder = k === "th" ? "ภาษาไทย" : "English";
+      i.value = obj[k] || "";
+      bindText(i, obj, k);
+      g.appendChild(i);
+    });
+    w.appendChild(l); w.appendChild(g);
+    return w;
+  }
+
+  function draw(){
+    const B = $("body");
+    B.innerHTML = "";
+
+    /* กล่องที่ 1 — สถานะและข้อความทั่วไป */
+    const c1 = document.createElement("div");
+    c1.className = "card";
+    c1.innerHTML = '<h2>ทั่วไป</h2><p class="hint">ช่องซ้ายคือภาษาไทย ช่องขวาคือภาษาอังกฤษ</p>';
+
+    const open = document.createElement("label");
+    open.className = "chk";
+    open.innerHTML = '<input type="checkbox" id="open"' + (S.formOpen ? " checked" : "") +
+                     '> เปิดรับคำตอบอยู่ (ติ๊กออกเพื่อปิดรับ)';
+    c1.appendChild(open);
+    open.querySelector("input").onchange = e => { S.formOpen = e.target.checked; };
+
+    c1.appendChild(pair("ชื่อหน่วยงาน / ร้าน", S.org));
+    c1.appendChild(pair("ชื่อแบบสอบถาม", S.title));
+    c1.appendChild(pair("คำโปรย", S.subtitle, true));
+    c1.appendChild(field("URL โลโก้ (เว้นว่างได้)", S, "logo"));
+    c1.appendChild(pair("หัวข้อหน้าขอบคุณ", S.thanks.title));
+    c1.appendChild(pair("ข้อความหน้าขอบคุณ", S.thanks.body, true));
+    B.appendChild(c1);
+
+    /* กล่องต่อ ๆ ไป — หน้าคำถาม */
+    S.pages.forEach((p, pi) => {
+      const c = document.createElement("div");
+      c.className = "card";
+      const h = document.createElement("h2");
+      h.textContent = "หน้า " + (pi+1) + " · " + (p.title.th || "");
+      c.appendChild(h);
+      c.appendChild(pair("ชื่อหน้า", p.title));
+      c.appendChild(pair("คำอธิบายหน้า", p.desc, true));
+
+      const list = document.createElement("div");
+      list.style.marginTop = "16px";
+      c.appendChild(list);
+      drawQuestions(list, p);
+      B.appendChild(c);
+    });
+  }
+
+  function drawQuestions(list, p){
+    list.innerHTML = "";
+    p.questions.forEach((q, qi) => {
+      const box = document.createElement("div");
+      box.className = "q" + (q.hidden ? " off" : "");
+
+      const top = document.createElement("div");
+      top.className = "q-top";
+      top.innerHTML =
+        '<span class="id">' + esc(q.id) + '</span>' +
+        '<span class="tag lock">' + esc(q.type) + '</span>' +
+        (q.showIf ? '<span class="tag lock">แสดงเมื่อ ' + esc(q.showIf.id) + ' = ' +
+                    esc((q.showIf.anyOf||[]).join(", ")) + '</span>' : '') +
+        '<span class="grow"></span>';
+
+      const up = document.createElement("button");
+      up.className = "tiny"; up.textContent = "↑"; up.title = "เลื่อนขึ้น";
+      up.disabled = qi === 0;
+      up.onclick = () => { move(p, qi, -1); drawQuestions(list, p); };
+
+      const dn = document.createElement("button");
+      dn.className = "tiny"; dn.textContent = "↓"; dn.title = "เลื่อนลง";
+      dn.disabled = qi === p.questions.length - 1;
+      dn.onclick = () => { move(p, qi, 1); drawQuestions(list, p); };
+
+      top.appendChild(up); top.appendChild(dn);
+      box.appendChild(top);
+
+      box.appendChild(pair("คำถาม", q.label, true));
+      if (!q.help) q.help = { th:"", en:"" };
+      box.appendChild(pair("คำอธิบายใต้คำถาม", q.help));
+
+      /* ตัวเลือก — ค่าที่บันทึกลงชีตล็อกไว้ แก้ได้แค่ข้อความที่ลูกค้าเห็น */
+      if (q.options && q.options.length){
+        const l = document.createElement("label");
+        l.className = "f";
+        l.textContent = "ตัวเลือก (คอลัมน์แรกคือค่าที่บันทึกลงชีต — แก้ไม่ได้)";
+        box.appendChild(l);
+        q.options.forEach(o => {
+          const r = document.createElement("div");
+          r.className = "opt-row";
+          const v = document.createElement("div");
+          v.className = "val"; v.textContent = o.v;
+          r.appendChild(v);
+          ["th","en"].forEach(k => {
+            const i = document.createElement("input");
+            i.type = "text"; i.value = o[k] || "";
+            i.placeholder = k === "th" ? "ภาษาไทย" : "English";
+            bindText(i, o, k);
+            r.appendChild(i);
+          });
+          box.appendChild(r);
+        });
+      }
+
+      const row = document.createElement("div");
+      row.style.marginTop = "12px";
+      row.style.display = "flex";
+      row.style.gap = "18px";
+
+      const req = document.createElement("label");
+      req.className = "chk";
+      req.innerHTML = '<input type="checkbox"' + (q.required ? " checked" : "") + '> บังคับตอบ';
+      req.querySelector("input").onchange = e => { q.required = e.target.checked; };
+
+      const hid = document.createElement("label");
+      hid.className = "chk";
+      hid.innerHTML = '<input type="checkbox"' + (q.hidden ? " checked" : "") + '> ซ่อนข้อนี้';
+      hid.querySelector("input").onchange = e => {
+        q.hidden = e.target.checked;
+        box.classList.toggle("off", q.hidden);
+      };
+
+      row.appendChild(req); row.appendChild(hid);
+      box.appendChild(row);
+      list.appendChild(box);
+    });
+  }
+
+  function move(p, i, d){
+    const t = p.questions[i];
+    p.questions[i] = p.questions[i+d];
+    p.questions[i+d] = t;
+  }
+
+  /* ---- บันทึก ---- */
+  $("save").onclick = async () => {
+    const msg = $("msg");
+    $("save").disabled = true;
+    msg.className = "";
+    msg.textContent = "กำลังบันทึก…";
+    try {
+      const d = await post({ action:"admin.save", pass: pass, schema: S });
+      if (!d.ok) throw new Error(d.error || "บันทึกไม่สำเร็จ");
+      S.version = d.version;
+      $("ver").textContent = "เวอร์ชัน " + d.version;
+      msg.className = "good";
+      msg.textContent = "บันทึกแล้ว — ผู้ตอบจะเห็นของใหม่เมื่อเปิดหน้าเว็บครั้งถัดไป";
+    } catch (err) {
+      msg.className = "bad";
+      msg.textContent = String(err.message || err);
+    } finally {
+      $("save").disabled = false;
+    }
+  };
+})();
+</script>
+</body>
+</html>

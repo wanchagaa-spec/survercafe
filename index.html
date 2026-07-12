@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>แบบสอบถามความพึงพอใจ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   ตั้งค่าเชื่อมต่อ — แก้แค่ 2 บรรทัดนี้
+   คำถาม ธีม ข้อความ ทั้งหมดอยู่ที่ชีต แก้ผ่านหน้าแอดมิน (admin.html)
+   ═══════════════════════════════════════════════════════════════ */
+const CONFIG = {
+  endpoint: "https://script.google.com/macros/s/AKfycbz7idbNdEwAnsuX8nN6kO19W3l15pkI1hFPPARd8JodjKg1RwEV5zz5wV8UEJBl0Vq6/exec",                          // ★ URL ของ Apps Script Web app (.../exec)
+  token:    "cafe-baa7a424ab10",         // ★ ต้องตรงกับ TOKEN ใน Code.gs
+  submitOnce: false                      // ใช้ต่อเนื่อง — ไม่กันตอบซ้ำ
+};
+</script>
+
+<style>
+  :root{
+    --ink:#08404F; --brand:#20B1D9; --accent:#20B1D9; --jade:#0F7F9E;
+    --cream:#EEE8DD; --paper:#FAF7F2;
+    --surface:#FFFFFF;
+    --line:#D6DDDF;
+    --muted:#5A737B;
+    --danger:#B23A2E;
+    --r:14px;
+    --tap:64px;                       /* ผู้ตอบสูงอายุเยอะ — ปุ่มใหญ่กว่ามาตรฐาน */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:"Sarabun",-apple-system,"Segoe UI",sans-serif;
+    font-size:19px; line-height:1.65;
+    color:var(--ink); background:var(--paper);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  h1,h2,.brand,.num,.step{font-family:"Bai Jamjuree","Sarabun",sans-serif}
+
+  /* หัวเรื่อง */
+  header{background:var(--brand); color:var(--ink); padding:22px 20px 20px; position:relative}
+  header::after{content:""; position:absolute; left:0; right:0; bottom:0; height:4px;
+                background:linear-gradient(90deg,var(--cream) 0 30%,var(--jade) 30% 100%)}
+  .brand{font-size:14px; letter-spacing:.08em; text-transform:uppercase;
+         font-weight:700; margin-bottom:4px; opacity:.85}
+  header h1{font-size:23px; font-weight:700; line-height:1.35}
+  header p{font-size:15px; margin-top:6px; opacity:.9}
+  header img{height:44px; margin-bottom:12px; display:block}
+  #lang{position:absolute; top:16px; right:16px;
+        min-height:40px; padding:6px 14px; border-radius:20px; cursor:pointer;
+        border:2px solid var(--ink); background:transparent; color:var(--ink);
+        font-family:inherit; font-size:15px; font-weight:600}
+  #lang:hover{background:rgba(255,255,255,.35)}
+
+  /* แถบความคืบหน้า */
+  .bar{position:sticky; top:0; z-index:20; height:8px; background:#DCE4E2}
+  .bar i{display:block; height:100%; width:0; background:var(--jade);
+         transition:width .35s cubic-bezier(.4,0,.2,1)}
+
+  main{max-width:720px; margin:0 auto; padding:20px 16px 170px}
+
+  /* หมวด */
+  .sec-head{margin:4px 4px 16px}
+  .step{display:inline-block; font-size:14px; font-weight:700; color:var(--jade);
+        border:2px solid var(--jade); border-radius:20px; padding:2px 12px; margin-bottom:10px}
+  .sec-head h2{font-size:21px; font-weight:700}
+  .sec-head p{font-size:15px; color:var(--muted); line-height:1.5; margin-top:4px}
+
+  /* การ์ดคำถาม */
+  .q{background:var(--surface); border:1px solid var(--line);
+     border-radius:var(--r); padding:20px 18px; margin-bottom:14px}
+  .q.err{border-color:var(--danger); box-shadow:0 0 0 3px rgba(178,58,46,.09)}
+  .q-label{font-size:19px; font-weight:600; line-height:1.5}
+  .q-label b{color:var(--danger); font-weight:700; margin-left:3px}
+  .q-help{font-size:15px; color:var(--muted); margin-top:6px; line-height:1.5}
+  .q-body{margin-top:16px}
+  .msg{display:none; font-size:15px; color:var(--danger); font-weight:600; margin-top:12px}
+  .q.err .msg{display:block}
+
+  /* ตัวเลือก */
+  .opts{display:flex; flex-direction:column; gap:10px}
+  .opt{display:flex; align-items:center; gap:14px;
+       min-height:var(--tap); padding:10px 16px;
+       border:2px solid var(--line); border-radius:10px;
+       background:var(--surface); cursor:pointer;
+       font-size:18px; line-height:1.4;
+       transition:border-color .15s, background .15s}
+  .opt:hover{border-color:var(--jade)}
+  .opt input{position:absolute; opacity:0; width:1px; height:1px}
+  .box{width:26px; height:26px; flex:none; border:2px solid var(--line);
+       background:#fff; transition:all .15s; display:grid; place-items:center}
+  .opt.radio .box{border-radius:50%}
+  .opt.check .box{border-radius:6px}
+  .box::after{content:""; opacity:0; transition:opacity .12s}
+  .opt.radio .box::after{width:12px;height:12px;border-radius:50%;background:#fff}
+  .opt.check .box::after{width:12px;height:6px;
+       border-left:3px solid #fff;border-bottom:3px solid #fff;
+       transform:rotate(-45deg) translate(1px,-1px)}
+  .opt.on{border-color:var(--jade); background:#E7F4F8}
+  .opt.on .box{border-color:var(--jade); background:var(--jade)}
+  .opt.on .box::after{opacity:1}
+  .opt:focus-within{outline:3px solid var(--jade); outline-offset:2px}
+
+  /* แถบคะแนน */
+  .scale{display:flex; gap:6px}
+  .scale button{
+    flex:1; min-height:var(--tap); border-radius:8px;
+    border:2px solid var(--line); background:var(--surface);
+    font-family:"Bai Jamjuree",sans-serif; font-size:21px; font-weight:700;
+    color:var(--muted); cursor:pointer;
+    display:flex; align-items:flex-end; justify-content:center; padding-bottom:8px;
+    position:relative; overflow:hidden;
+    transition:color .18s, border-color .18s}
+  .scale button::before{content:""; position:absolute; left:0; right:0; bottom:0;
+    height:var(--h,0%); background:var(--accent);
+    transition:height .25s cubic-bezier(.34,1.3,.64,1); z-index:0}
+  .scale button span{position:relative; z-index:1}
+  .scale button.fill{color:var(--ink); border-color:var(--accent)}
+  .scale button:focus-visible{outline:3px solid var(--jade); outline-offset:2px}
+  .ends{display:flex; justify-content:space-between;
+        font-size:14px; color:var(--muted); margin-top:8px}
+
+  /* ช่องกรอก */
+  input[type=text],input[type=number],input[type=date],textarea,select{
+    width:100%; min-height:var(--tap); padding:12px 14px;
+    font-family:inherit; font-size:18px; color:var(--ink);
+    border:2px solid var(--line); border-radius:10px; background:var(--surface)}
+  textarea{min-height:120px; resize:vertical; line-height:1.6}
+  input:focus,textarea:focus,select:focus{
+    outline:none; border-color:var(--jade); box-shadow:0 0 0 3px rgba(15,127,158,.15)}
+  .count{font-size:14px; color:var(--muted); text-align:right; margin-top:6px}
+
+  /* แถบล่าง */
+  .foot{position:fixed; left:0; right:0; bottom:0; z-index:30;
+        background:rgba(255,255,255,.95); backdrop-filter:blur(8px);
+        border-top:1px solid var(--line);
+        padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+  .foot-in{max-width:720px; margin:0 auto; display:flex; gap:10px}
+  .foot button{min-height:62px; border-radius:12px; cursor:pointer;
+        font-family:"Bai Jamjuree",sans-serif; font-size:19px; font-weight:600}
+  #back{flex:0 0 34%; border:2px solid var(--line); background:var(--surface); color:var(--ink)}
+  #next{flex:1; border:none; background:var(--ink); color:#fff}
+  #next:disabled{opacity:.5; cursor:not-allowed}
+  #next:focus-visible,#back:focus-visible{outline:3px solid var(--jade); outline-offset:3px}
+  #note{font-size:15px; text-align:center; margin-top:9px; color:var(--muted); min-height:22px;
+        max-width:720px; margin-left:auto; margin-right:auto}
+  #note.bad{color:var(--danger); font-weight:600}
+
+  /* หน้าเต็มจอ (โหลด / ขอบคุณ / ปิดรับ) */
+  .full{display:none; min-height:100svh; place-items:center; padding:40px 20px; text-align:center}
+  .full.show{display:grid}
+  .tick{width:82px; height:82px; border-radius:50%; background:var(--jade);
+        display:grid; place-items:center; margin:0 auto 22px}
+  .tick::after{content:""; width:28px; height:15px;
+        border-left:4px solid #fff; border-bottom:4px solid #fff;
+        transform:rotate(-45deg) translate(2px,-3px)}
+  .full h2{font-size:27px; margin-bottom:10px}
+  .full p{color:var(--muted); max-width:420px; margin:0 auto; line-height:1.7}
+  .spin{width:44px;height:44px;border-radius:50%;margin:0 auto 18px;
+        border:4px solid var(--line); border-top-color:var(--jade); animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .hidden{display:none !important}
+  @media (prefers-reduced-motion:reduce){*{transition:none !important; animation:none !important}}
+</style>
+</head>
+<body>
+
+<section id="boot" class="full show">
+  <div><div class="spin"></div><p id="boot-msg">กำลังโหลดแบบสอบถาม…</p></div>
+</section>
+
+<div id="app" class="hidden">
+  <div class="bar"><i id="prog"></i></div>
+  <header>
+    <button id="lang" type="button">EN</button>
+    <img id="logo" class="hidden" alt="">
+    <div class="brand" id="org"></div>
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+  </header>
+  <main id="form"></main>
+  <div class="foot">
+    <div class="foot-in">
+      <button id="back" type="button">ย้อนกลับ</button>
+      <button id="next" type="button">ถัดไป</button>
+    </div>
+    <div id="note"></div>
+  </div>
+</div>
+
+<section id="done" class="full">
+  <div><div class="tick"></div><h2 id="d-title"></h2><p id="d-body"></p></div>
+</section>
+
+<script>
+(function(){
+  "use strict";
+  const $   = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  /* ---- ข้อความหน้าจอสองภาษา ---- */
+  const UI = {
+    th:{ next:"ถัดไป", back:"ย้อนกลับ", send:"ส่งแบบสอบถาม", sending:"กำลังส่ง…",
+         retry:"ลองส่งอีกครั้ง", need:n=>"ยังไม่ได้ตอบ "+n+" ข้อ",
+         page:(a,b)=>"หน้า "+a+" จาก "+b, must:"กรุณาตอบข้อนี้",
+         fail:"ส่งไม่สำเร็จ ตรวจสัญญาณอินเทอร์เน็ตแล้วกดส่งใหม่",
+         closed:"ขณะนี้ปิดรับแบบสอบถามแล้ว", closedBody:"ขอบคุณที่ให้ความสนใจ",
+         loadFail:"โหลดแบบสอบถามไม่ได้ กรุณาลองใหม่อีกครั้ง", pick:"— เลือก —", other:"EN" },
+    en:{ next:"Next", back:"Back", send:"Submit", sending:"Sending…",
+         retry:"Try again", need:n=>n+" question(s) still unanswered",
+         page:(a,b)=>"Page "+a+" of "+b, must:"This question is required",
+         fail:"Could not send. Check your connection and try again.",
+         closed:"This survey is now closed", closedBody:"Thank you for your interest",
+         loadFail:"Could not load the survey. Please try again.", pick:"— select —", other:"ไทย" }
+  };
+
+  let lang = "th";
+  try { lang = localStorage.getItem("lang") === "en" ? "en" : "th"; } catch(e){}
+  const T  = () => UI[lang];
+  const tx = o => !o ? "" : (typeof o === "string" ? o : (o[lang] || o.th || ""));
+
+  const answers = {};      // { qid: value }  ค่าที่เก็บเป็นภาษาไทยเสมอ (option.v)
+  const nodes   = {};      // { qid: element }
+  let S, all = [], page = 0;
+
+  /* ═══ โหลดชุดคำถามจากชีต ═══ */
+  const CK = "schema_cache";
+  boot();
+
+  async function boot(){
+    let s = null;
+    try {
+      const r = await fetch(CONFIG.endpoint + "?action=schema&token=" +
+                            encodeURIComponent(CONFIG.token), { method:"GET" });
+      const d = await r.json();
+      if (d.ok && d.schema){
+        s = d.schema;
+        try { localStorage.setItem(CK, JSON.stringify(s)); } catch(e){}
+      }
+    } catch(e){}
+
+    if (!s){                                  // ออฟไลน์ / เน็ตล่ม → ใช้ชุดที่เคยโหลดไว้
+      try { s = JSON.parse(localStorage.getItem(CK) || "null"); } catch(e){}
+    }
+    if (!s){ $("boot-msg").textContent = T().loadFail; return; }
+
+    S = s;
+    if (!S.formOpen) return closed();
+    start();
+  }
+
+  function closed(){
+    $("boot").classList.remove("show");
+    $("d-title").textContent = T().closed;
+    $("d-body").textContent  = T().closedBody;
+    $("done").classList.add("show");
+  }
+
+  /* ═══ เริ่มฟอร์ม ═══ */
+  function start(){
+    if (S.theme) for (const [k,v] of Object.entries(S.theme))
+      document.documentElement.style.setProperty("--"+k, v);
+
+    all = S.pages.reduce((a,p) => a.concat(p.questions.filter(q => !q.hidden)), []);
+
+    const seen = "sent_" + S.formId;
+    if (CONFIG.submitOnce){
+      try { if (localStorage.getItem(seen)) return finish(); } catch(e){}
+    }
+
+    $("boot").classList.remove("show");
+    $("app").classList.remove("hidden");
+    paint();
+    render();
+  }
+
+  /* ---- ข้อความส่วนหัว + ปุ่ม (เรียกซ้ำได้เมื่อสลับภาษา) ---- */
+  function paint(){
+    document.documentElement.lang = lang;
+    document.title = tx(S.title);
+    $("org").textContent      = tx(S.org);
+    $("title").textContent    = tx(S.title);
+    $("subtitle").textContent = tx(S.subtitle);
+    $("lang").textContent     = T().other;
+    $("back").textContent     = T().back;
+    if (S.logo){ const l = $("logo"); l.src = S.logo; l.alt = tx(S.org); l.classList.remove("hidden"); }
+  }
+
+  $("lang").onclick = () => {
+    lang = lang === "th" ? "en" : "th";
+    try { localStorage.setItem("lang", lang); } catch(e){}
+    paint(); render();          // สร้างใหม่ทั้งหน้า คำตอบเดิมยังอยู่ครบ
+  };
+
+  /* ═══ เงื่อนไขข้ามข้อ ═══ */
+  const visible = q => {
+    if (q.hidden) return false;
+    if (!q.showIf) return true;
+    const v = answers[q.showIf.id];
+    const list = Array.isArray(v) ? v : [v];
+    return (q.showIf.anyOf || []).some(x => list.includes(x));
+  };
+
+  const answered = q => {
+    const v = answers[q.id];
+    return Array.isArray(v) ? v.length > 0 : (v !== undefined && v !== "" && v !== null);
+  };
+
+  /* หน้าที่ไม่มีข้อไหนแสดงเลย ให้ข้ามไปเลย เช่น คนสั่งเดลิเวอรีไม่ต้องตอบเรื่องที่นั่ง */
+  const livePages = () => S.pages
+    .map((p,i) => i)
+    .filter(i => S.pages[i].questions.some(visible));
+
+  /* ═══ วาดหน้า ═══ */
+  function render(){
+    const live = livePages();
+    if (!live.length) return;
+    if (!live.includes(page)) page = live.find(i => i >= page) ?? live[live.length-1];
+
+    const P = S.pages[page];
+    const form = $("form");
+    form.innerHTML = "";
+
+    const head = document.createElement("div");
+    head.className = "sec-head";
+    head.innerHTML =
+      '<span class="step">' + esc(T().page(live.indexOf(page)+1, live.length)) + '</span>' +
+      '<h2>' + esc(tx(P.title)) + '</h2>' +
+      (tx(P.desc) ? '<p>' + esc(tx(P.desc)) + '</p>' : '');
+    form.appendChild(head);
+
+    P.questions.forEach(q => { if (!q.hidden) form.appendChild(card(q)); });
+
+    refresh();
+    const last = page === live[live.length-1];
+    $("next").textContent = last ? T().send : T().next;
+    $("back").style.visibility = live.indexOf(page) === 0 ? "hidden" : "visible";
+    $("note").textContent = "";
+    $("note").className = "";
+    tick();
+    window.scrollTo(0,0);
+  }
+
+  function card(q){
+    const c = document.createElement("div");
+    c.className = "q";
+    c.id = "q_" + q.id;
+    nodes[q.id] = c;
+    c.innerHTML =
+      '<div class="q-label">' + esc(tx(q.label)) +
+        (q.required ? '<b aria-hidden="true">*</b>' : '') + '</div>' +
+      (tx(q.help) ? '<div class="q-help">' + esc(tx(q.help)) + '</div>' : '');
+    const body = document.createElement("div");
+    body.className = "q-body";
+    body.appendChild(control(q));
+    c.appendChild(body);
+    const m = document.createElement("div");
+    m.className = "msg";
+    m.textContent = T().must;
+    c.appendChild(m);
+    return c;
+  }
+
+  function control(q){
+    /* แถบคะแนน */
+    if (q.type === "scale"){
+      const w   = document.createElement("div");
+      const row = document.createElement("div");
+      row.className = "scale";
+      row.setAttribute("role","radiogroup");
+      row.setAttribute("aria-label", tx(q.label));
+      const n = q.points || 5;
+      for (let i=1; i<=n; i++){
+        const b = document.createElement("button");
+        b.type = "button";
+        b.innerHTML = "<span>" + i + "</span>";
+        b.setAttribute("role","radio");
+        b.setAttribute("aria-checked", answers[q.id] === i ? "true" : "false");
+        b.setAttribute("aria-label", i + " / " + n);
+        b.style.setProperty("--h", Math.round(30 + (i/n)*70) + "%");
+        if (answers[q.id] && i <= answers[q.id]) b.classList.add("fill");
+        b.onclick = () => {
+          answers[q.id] = i;
+          [...row.children].forEach((x,k) => {
+            x.classList.toggle("fill", k < i);
+            x.setAttribute("aria-checked", k === i-1 ? "true" : "false");
+          });
+          ok(q.id); refresh(); tick();
+        };
+        row.appendChild(b);
+      }
+      w.appendChild(row);
+      if (q.lowLabel || q.highLabel){
+        const e = document.createElement("div");
+        e.className = "ends";
+        e.innerHTML = '<span>' + esc(tx(q.lowLabel)) + '</span><span>' +
+                      esc(tx(q.highLabel)) + '</span>';
+        w.appendChild(e);
+      }
+      return w;
+    }
+
+    /* เลือกหนึ่ง / เลือกหลาย */
+    if (q.type === "single" || q.type === "multi"){
+      const multi = q.type === "multi";
+      const w = document.createElement("div");
+      w.className = "opts";
+      w.setAttribute("role", multi ? "group" : "radiogroup");
+      w.setAttribute("aria-label", tx(q.label));
+      const cur = answers[q.id];
+      q.options.forEach(o => {
+        const on = multi ? (cur || []).includes(o.v) : cur === o.v;
+        const lab = document.createElement("label");
+        lab.className = "opt " + (multi ? "check" : "radio") + (on ? " on" : "");
+        lab.innerHTML =
+          '<input type="' + (multi?"checkbox":"radio") + '" name="' + esc(q.id) + '"' +
+          (on ? " checked" : "") + '>' +
+          '<span class="box"></span><span>' + esc(tx(o)) + '</span>';
+        const inp = lab.querySelector("input");
+        inp.onchange = () => {
+          if (multi){
+            const list = new Set(answers[q.id] || []);
+            inp.checked ? list.add(o.v) : list.delete(o.v);
+            if (q.max && list.size > q.max){ inp.checked = false; return; }
+            answers[q.id] = [...list];
+            lab.classList.toggle("on", inp.checked);
+          } else {
+            answers[q.id] = o.v;
+            [...w.children].forEach(x => x.classList.remove("on"));
+            lab.classList.add("on");
+          }
+          ok(q.id); refresh(); tick();
+        };
+        w.appendChild(lab);
+      });
+      return w;
+    }
+
+    /* เมนูเลื่อน */
+    if (q.type === "dropdown"){
+      const s = document.createElement("select");
+      s.setAttribute("aria-label", tx(q.label));
+      s.innerHTML = '<option value="">' + esc(T().pick) + '</option>' +
+        q.options.map(o => '<option value="' + esc(o.v) + '"' +
+          (answers[q.id] === o.v ? " selected" : "") + '>' + esc(tx(o)) + '</option>').join("");
+      s.onchange = () => { answers[q.id] = s.value; ok(q.id); refresh(); tick(); };
+      return s;
+    }
+
+    /* ข้อความยาว */
+    if (q.type === "longtext"){
+      const w = document.createElement("div");
+      const t = document.createElement("textarea");
+      t.maxLength = q.maxLength || 500;
+      t.placeholder = tx(q.placeholder);
+      t.setAttribute("aria-label", tx(q.label));
+      t.value = answers[q.id] || "";
+      const cnt = document.createElement("div");
+      cnt.className = "count";
+      cnt.textContent = t.value.length + " / " + t.maxLength;
+      t.oninput = () => {
+        answers[q.id] = t.value.trim();
+        cnt.textContent = t.value.length + " / " + t.maxLength;
+        ok(q.id); tick();
+      };
+      w.appendChild(t); w.appendChild(cnt);
+      return w;
+    }
+
+    /* ข้อความสั้น / ตัวเลข / วันที่ */
+    const i = document.createElement("input");
+    i.type = q.type === "number" ? "number" : q.type === "date" ? "date" : "text";
+    if (q.min != null) i.min = q.min;
+    if (q.max != null && q.type === "number") i.max = q.max;
+    if (q.maxLength) i.maxLength = q.maxLength;
+    i.placeholder = tx(q.placeholder);
+    i.setAttribute("aria-label", tx(q.label));
+    i.value = answers[q.id] || "";
+    i.oninput = () => { answers[q.id] = i.value.trim(); ok(q.id); tick(); };
+    return i;
+  }
+
+  /* ---- ซ่อน/แสดงข้อในหน้าปัจจุบัน ---- */
+  function refresh(){
+    S.pages[page].questions.forEach(q => {
+      const el = nodes[q.id];
+      if (!el) return;
+      const on = visible(q);
+      el.classList.toggle("hidden", !on);
+      if (!on) delete answers[q.id];   // ซ่อนแล้วต้องล้างคำตอบ ไม่งั้นข้อมูลเพี้ยน
+    });
+  }
+
+  /* ---- แถบความคืบหน้า: นับทั้งฟอร์ม ไม่ใช่แค่หน้านี้ ---- */
+  function tick(){
+    const need = all.filter(q => q.required && visible(q));
+    const got  = need.filter(answered).length;
+    $("prog").style.width = (need.length ? got/need.length*100 : 0) + "%";
+  }
+
+  const ok = id => nodes[id] && nodes[id].classList.remove("err");
+
+  /* ═══ ปุ่มย้อนกลับ / ถัดไป / ส่ง ═══ */
+  $("back").onclick = () => {
+    const live = livePages();
+    const i = live.indexOf(page);
+    if (i > 0){ page = live[i-1]; render(); }
+  };
+
+  $("next").onclick = () => {
+    const bad = S.pages[page].questions.filter(q => q.required && visible(q) && !answered(q));
+    if (bad.length){
+      bad.forEach(q => nodes[q.id].classList.add("err"));
+      const note = $("note");
+      note.className = "bad";
+      note.textContent = T().need(bad.length);
+      nodes[bad[0].id].scrollIntoView({ behavior:"smooth", block:"center" });
+      return;
+    }
+    const live = livePages();
+    const i = live.indexOf(page);
+    if (i < live.length - 1){ page = live[i+1]; render(); return; }
+    send();
+  };
+
+  async function send(){
+    const btn  = $("next");
+    const note = $("note");
+    btn.disabled = true;
+    btn.textContent = T().sending;
+    note.className = "";
+    note.textContent = "";
+
+    const flat = {};
+    S.pages.forEach(p => p.questions.forEach(q => {
+      if (!visible(q)) { flat[q.id] = ""; return; }
+      const v = answers[q.id];
+      flat[q.id] = Array.isArray(v) ? v.join(" | ") : (v ?? "");
+    }));
+
+    try {
+      const r = await fetch(CONFIG.endpoint, {
+        method: "POST",
+        // text/plain เพื่อเลี่ยง CORS preflight ที่ Apps Script ตอบไม่ได้
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ token: CONFIG.token, action: "submit", answers: flat })
+      });
+      const res = await r.json();
+      if (res.error === "closed") return closed();
+      if (!res.ok) throw new Error(res.error || "fail");
+      try { if (CONFIG.submitOnce) localStorage.setItem("sent_" + S.formId, "1"); } catch(e){}
+      finish();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = T().retry;
+      note.className = "bad";
+      note.textContent = T().fail;
+    }
+  }
+
+  function finish(){
+    $("app").classList.add("hidden");
+    $("boot").classList.remove("show");
+    $("d-title").textContent = tx(S.thanks.title);
+    $("d-body").textContent  = tx(S.thanks.body);
+    $("done").classList.add("show");
+    window.scrollTo(0,0);
+  }
+})();
+</script>
+</body>
+</html>
